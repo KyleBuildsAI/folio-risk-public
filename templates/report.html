@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ title }}</title>
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+    <style>
+        :root {
+            --bg: #0f1117;
+            --surface: #1a1d29;
+            --border: #2d3044;
+            --text: #e1e4ea;
+            --text-muted: #8b8fa3;
+            --accent: #636EFA;
+            --green: #00CC96;
+            --red: #EF553B;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            padding: 2rem;
+        }
+        .container { max-width: 1200px; margin: 0 auto; }
+        header {
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        h1 { font-size: 1.8rem; font-weight: 600; }
+        .meta { color: var(--text-muted); font-size: 0.9rem; margin-top: 0.3rem; }
+        .summary-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 1.2rem;
+        }
+        .card-label { color: var(--text-muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; }
+        .card-value { font-size: 1.5rem; font-weight: 600; margin-top: 0.3rem; }
+        .positive { color: var(--green); }
+        .negative { color: var(--red); }
+        section { margin-bottom: 2.5rem; }
+        h2 {
+            font-size: 1.3rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid var(--border);
+        }
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+        }
+        @media (max-width: 768px) {
+            .grid-2 { grid-template-columns: 1fr; }
+            body { padding: 1rem; }
+        }
+        .chart-container {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 1rem;
+            overflow: hidden;
+        }
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 0.8rem;
+        }
+        .metric-item {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 0.8rem 1rem;
+        }
+        .metric-label { color: var(--text-muted); font-size: 0.8rem; }
+        .metric-value { font-size: 1.1rem; font-weight: 500; margin-top: 0.2rem; }
+        table.data-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+        table.data-table th {
+            background: var(--surface);
+            color: var(--text-muted);
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            letter-spacing: 0.05em;
+            padding: 0.7rem 1rem;
+            text-align: left;
+            border-bottom: 2px solid var(--border);
+        }
+        table.data-table td {
+            padding: 0.6rem 1rem;
+            border-bottom: 1px solid var(--border);
+        }
+        table.data-table tr:hover { background: rgba(99, 110, 250, 0.05); }
+        .mc-summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 0.8rem;
+            margin-top: 1rem;
+        }
+        footer {
+            margin-top: 3rem;
+            padding-top: 1rem;
+            border-top: 1px solid var(--border);
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>{{ title }}</h1>
+            <div class="meta">Generated {{ generated_at }} | Benchmark: {{ benchmark }}</div>
+        </header>
+
+        <div class="summary-cards">
+            <div class="card">
+                <div class="card-label">Total Value</div>
+                <div class="card-value">{{ total_value }}</div>
+            </div>
+            <div class="card">
+                <div class="card-label">Total P&amp;L</div>
+                <div class="card-value {% if '-' in total_pnl %}negative{% else %}positive{% endif %}">
+                    {{ total_pnl }} ({{ total_pnl_pct }})
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-label">Sharpe Ratio</div>
+                <div class="card-value">{{ formatted_metrics['Sharpe Ratio'] }}</div>
+            </div>
+            <div class="card">
+                <div class="card-label">Max Drawdown</div>
+                <div class="card-value negative">{{ formatted_metrics['Max Drawdown'] }}</div>
+            </div>
+        </div>
+
+        <section>
+            <h2>Holdings</h2>
+            {{ holdings_table | safe }}
+        </section>
+
+        <section>
+            <h2>Risk Metrics</h2>
+            <div class="metrics-grid">
+                {% for label, value in formatted_metrics.items() %}
+                <div class="metric-item">
+                    <div class="metric-label">{{ label }}</div>
+                    <div class="metric-value">{{ value }}</div>
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+
+        <section>
+            <h2>Charts</h2>
+            <div class="chart-container" style="margin-bottom: 1.5rem;">
+                {{ chart_performance | safe }}
+            </div>
+            <div class="grid-2">
+                <div class="chart-container">{{ chart_allocation | safe }}</div>
+                <div class="chart-container">{{ chart_sectors | safe }}</div>
+            </div>
+            <div class="chart-container" style="margin-top: 1.5rem;">
+                {{ chart_correlation | safe }}
+            </div>
+        </section>
+
+        <section>
+            <h2>Monte Carlo Simulation</h2>
+            <div class="chart-container">
+                {{ chart_monte_carlo | safe }}
+            </div>
+            <div class="mc-summary">
+                {% for label, value in mc_summary.items() %}
+                <div class="metric-item">
+                    <div class="metric-label">{{ label }}</div>
+                    <div class="metric-value">{{ value }}</div>
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+
+        <footer>
+            folio-risk &mdash; Stock Portfolio Risk Analysis Tool
+        </footer>
+    </div>
+</body>
+</html>
