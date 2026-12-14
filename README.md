@@ -1,5 +1,9 @@
 # folio-risk
 
+AI-assisted prototype &middot; [Download source](https://github.com/KyleBuildsAI/folio-risk-public/archive/refs/heads/main.zip)
+
+Run the setup commands from the extracted project folder in a Python virtual environment.
+
 Stock portfolio risk analysis tool. Generates comprehensive HTML reports with interactive Plotly charts covering allocation, risk metrics, correlations, and Monte Carlo simulations.
 
 ## Features
